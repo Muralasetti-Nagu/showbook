@@ -1,4 +1,4 @@
-# ShowBook — Ticket Booking App
+# ShowBook - Ticket Booking App
 
 A BookMyShow-style ticket booking app, built from scratch to learn
 real backend and system-design concepts.
@@ -15,7 +15,7 @@ seats are held for 10 minutes while you check out → confirm
 - Queue: BullMQ (ticket + email jobs)
 - Local services: Docker Compose (Postgres 16 + Redis 7)
 
-**Status:** Step 1 in progress — setup only so far.
+**Status:** Step 1 in progress - setup only so far.
 See `STEP1.md` for the step-by-step plan, and
 `backend/prisma/schema.prisma` for the database design.
 
