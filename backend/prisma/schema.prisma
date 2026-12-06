@@ -1,0 +1,127 @@
+// ShowBook — Prisma schema draft, prepared Dec 5, 2026 from the full plan.
+// Matches BUILD_PLAN.md. Not yet migrated — Step 2 runs `npx prisma migrate dev`
+// and adds seed data (venues, events, seats).
+// generator / datasource to be added in Step 2 when the backend is scaffolded:
+//   generator client { provider = "prisma-client-js" }
+//   datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
+  heldSeats    Seat[]    @relation("HeldSeats")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Venue {
+  id          String   @id @default(cuid())
+  name        String
+  city        String
+  rows        Int
+  seatsPerRow Int
+  events      Event[]
+}
+
+model Event {
+  id         String    @id @default(cuid())
+  title      String
+  description String?
+  date       DateTime
+  venueId    String
+  venue      Venue     @relation(fields: [venueId], references: [id])
+  price      Int // price in paise, to avoid float rounding
+  totalSeats Int
+  createdAt  DateTime  @default(now())
+  seats      Seat[]
+  bookings   Booking[]
+
+  @@index([date])
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+}
+
+model Seat {
+  id            String     @id @default(cuid())
+  eventId       String
+  event         Event      @relation(fields: [eventId], references: [id])
+  row           String
+  number        Int
+  status        SeatStatus @default(AVAILABLE)
+  heldByUserId  String?
+  heldBy        User?      @relation("HeldSeats", fields: [heldByUserId], references: [id])
+  heldUntil     DateTime?
+  version       Int        @default(0)
+  bookingSeats  BookingSeat[]
+
+  @@unique([eventId, row, number])
+  @@index([eventId, status])
+}
+
+enum BookingStatus {
+  HELD
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  eventId        String
+  event          Event         @relation(fields: [eventId], references: [id])
+  status         BookingStatus @default(HELD)
+  totalAmount    Int // in paise
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now())
+  seats          BookingSeat[]
+  payments       Payment[]
+  tickets        Ticket[]
+
+  @@index([userId, status])
+}
+
+model BookingSeat {
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id])
+  seatId    String
+  seat      Seat    @relation(fields: [seatId], references: [id])
+
+  @@id([bookingId, seatId])
+  @@unique([seatId])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  bookingId   String
+  booking     Booking       @relation(fields: [bookingId], references: [id])
+  status      PaymentStatus @default(PENDING)
+  amount      Int // in paise
+  providerRef String? // mock — no real money
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  qrCode    String // a code string for now
+  issuedAt  DateTime @default(now())
+}

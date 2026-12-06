@@ -1,0 +1,39 @@
+# ShowBook — Step 1 starter (prepared Dec 5, 2026; not yet run)
+# Local Postgres + Redis only. No secrets here — real values live in .env (see .env.example).
+# Run from this folder:  docker compose up -d
+# Check:            docker compose ps
+# Stop:             docker compose down   (add -v only if you want to wipe local data)
+services:
+  postgres:
+    image: postgres:16
+    container_name: showbook-postgres
+    environment:
+      POSTGRES_USER: showbook
+      POSTGRES_PASSWORD: showbook_dev
+      POSTGRES_DB: showbook
+    ports:
+      - "5432:5432"
+    volumes:
+      - showbook_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U showbook -d showbook"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: showbook-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - showbook_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  showbook_pgdata:
+  showbook_redisdata:
