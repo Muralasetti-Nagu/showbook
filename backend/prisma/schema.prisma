@@ -1,9 +1,11 @@
-// ShowBook — Prisma schema draft, prepared Dec 5, 2026 from the full plan.
-// Matches BUILD_PLAN.md. Not yet migrated — Step 2 runs `npx prisma migrate dev`
-// and adds seed data (venues, events, seats).
-// generator / datasource to be added in Step 2 when the backend is scaffolded:
-//   generator client { provider = "prisma-client-js" }
-//   datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
 
 model User {
   id           String    @id @default(cuid())
