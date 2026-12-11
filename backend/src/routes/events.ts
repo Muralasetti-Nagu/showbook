@@ -32,20 +32,30 @@ router.get("/", async (_req: Request, res: Response) => {
 });
 
 // GET /events/:id — one event
-router.get("/:id", async (req: Request, res: Response) => {
+router.get("/:id/seats", async (req, res) => {
   const { id } = req.params;
   if (typeof id !== "string") {
     return res.status(400).json({ error: "Invalid event id" });
   }
 
-  const event = await prisma.event.findUnique({
-    where: { id },
-    include: { venue: true },
-  });
+  const event = await prisma.event.findUnique({ where: { id } });
   if (!event) {
     return res.status(404).json({ error: "Event not found" });
   }
-  return res.json(event);
+
+  const seats = await prisma.seat.findMany({
+    where: { eventId: id },
+    orderBy: [{ row: "asc" }, { number: "asc" }],
+    select: {
+      id: true,
+      row: true,
+      number: true,
+      status: true,
+      heldUntil: true,
+    },
+  });
+
+  res.json({ eventId: id, total: seats.length, seats });
 });
 
 // POST /events — admin only

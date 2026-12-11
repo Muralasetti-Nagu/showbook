@@ -4,11 +4,13 @@ import { Pool } from 'pg';
 import Redis from 'ioredis';
 import authRouter from './routes/auth';
 import eventsRouter from './routes/events';
+import bookingsRouter from "./routes/bookings";
 
 const app = express();
 app.use(express.json());
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
+app.use("/bookings", bookingsRouter);
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
 // Connect to Postgres (the database)
