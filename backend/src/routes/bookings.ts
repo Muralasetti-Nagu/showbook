@@ -82,6 +82,8 @@ router.post(
       });
     });
 
+    await redis.del(`event:${eventId}:seats`);
+
     return res.status(201).json({
       bookingId: booking.id,
       status: booking.status,
@@ -155,6 +157,7 @@ router.post("/:id/confirm", requireAuth, async (req, res) => {
   for (const seatId of seatIds) {
     await redis.del(`seat:hold:${seatId}`);
   }
+  await redis.del(`event:${booking.eventId}:seats`);
 
   return res.json({
     bookingId: result.confirmed.id,
@@ -203,6 +206,8 @@ router.post("/:id/cancel", requireAuth, async (req, res) => {
   for (const seatId of seatIds) {
     await redis.del(`seat:hold:${seatId}`);
   }
+
+  await redis.del(`event:${booking.eventId}:seats`);
 
   return res.json({
     bookingId: id,
