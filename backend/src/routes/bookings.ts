@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "../lib/prisma";
 import { redis } from "../lib/redis";
 import { requireAuth } from "../middleware/auth";
+import { rateLimit } from "../middleware/rateLimit";
 
 const router = Router();
 const HOLD_SECONDS = 600; // 10 minutes
@@ -14,7 +15,11 @@ const holdSchema = z.object({
 });
 
 // POST /bookings/hold — hold seats for 10 minutes
-router.post("/hold", requireAuth, async (req, res) => {
+router.post(
+  "/hold",
+  requireAuth,
+  rateLimit({ windowSeconds: 60, maxRequests: 10, keyPrefix: "hold" }),
+  async (req, res) => {
   const parsed = holdSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "eventId and seatIds are required" });

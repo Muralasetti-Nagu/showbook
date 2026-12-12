@@ -5,12 +5,14 @@ import Redis from 'ioredis';
 import authRouter from './routes/auth';
 import eventsRouter from './routes/events';
 import bookingsRouter from "./routes/bookings";
+import { rateLimit } from "./middleware/rateLimit";
 
 const app = express();
 app.use(express.json());
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
 app.use("/bookings", bookingsRouter);
+app.use(rateLimit({ windowSeconds: 900, maxRequests: 100, keyPrefix: "global" }));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
 // Connect to Postgres (the database)
