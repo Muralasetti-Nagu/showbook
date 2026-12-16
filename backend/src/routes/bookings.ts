@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma";
 import { redis } from "../lib/redis";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rateLimit";
+import { addTicketConfirmationJob, scheduleHoldReleaseJob } from "../lib/queue";
 
 const router = Router();
 const HOLD_SECONDS = 600; // 10 minutes
@@ -84,6 +85,8 @@ router.post(
 
     await redis.del(`event:${eventId}:seats`);
 
+    await scheduleHoldReleaseJob(booking.id, HOLD_SECONDS * 1000);
+
     return res.status(201).json({
       bookingId: booking.id,
       status: booking.status,
@@ -158,6 +161,8 @@ router.post("/:id/confirm", requireAuth, async (req, res) => {
     await redis.del(`seat:hold:${seatId}`);
   }
   await redis.del(`event:${booking.eventId}:seats`);
+
+  await addTicketConfirmationJob(result.confirmed.id);
 
   return res.json({
     bookingId: result.confirmed.id,

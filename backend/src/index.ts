@@ -6,13 +6,14 @@ import authRouter from './routes/auth';
 import eventsRouter from './routes/events';
 import bookingsRouter from "./routes/bookings";
 import { rateLimit } from "./middleware/rateLimit";
+import { startWorker } from "./lib/worker";
 
 const app = express();
 app.use(express.json());
+app.use(rateLimit({ windowSeconds: 900, maxRequests: 100, keyPrefix: "global" }));
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
 app.use("/bookings", bookingsRouter);
-app.use(rateLimit({ windowSeconds: 900, maxRequests: 100, keyPrefix: "global" }));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
 // Connect to Postgres (the database)
@@ -34,4 +35,5 @@ app.get('/health', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`ShowBook backend running on http://localhost:${PORT}`);
+  startWorker();
 });

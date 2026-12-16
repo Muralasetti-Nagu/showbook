@@ -16,7 +16,23 @@ const createEventSchema = z.object({
 });
 
 // GET /events — list, with the simple 60s Redis cache
+router.get("/", async (req, res) => {
+  const cached = await redis.get("events:list");
+  if (cached) {
+    return res.json(JSON.parse(cached));
+  }
+
+  const events = await prisma.event.findMany({
+    include: { venue: true },
+    orderBy: { date: "asc" },
+  });
+
+  await redis.set("events:list", JSON.stringify(events), "EX", 60);
+  res.json(events);
+});
+
 // GET /events/:id — one event, cached 60 seconds
+
 router.get("/:id", async (req, res) => {
   const { id } = req.params;
   if (typeof id !== "string") {
