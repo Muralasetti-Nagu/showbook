@@ -10,6 +10,17 @@ import { startWorker } from "./lib/worker";
 
 const app = express();
 app.use(express.json());
+// CORS: allow our frontend (localhost:5173) to read API responses
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
 app.use(rateLimit({ windowSeconds: 900, maxRequests: 100, keyPrefix: "global" }));
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
