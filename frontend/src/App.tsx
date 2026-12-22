@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchEvents, type ShowEvent } from "./lib/api";
+import SeatMap from "./components/SeatMap";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", {
@@ -21,6 +22,7 @@ export default function App() {
   const [events, setEvents] = useState<ShowEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedEvent, setSelectedEvent] = useState<ShowEvent | null>(null);
 
   useEffect(() => {
     fetchEvents()
@@ -45,6 +47,10 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-12">
+        {selectedEvent ? (
+        <SeatMap event={selectedEvent} onBack={() => setSelectedEvent(null)} />
+      ) : (
+        <>
         <h1 className="font-display text-5xl font-bold leading-tight">
           Tonight at the <span className="text-gold">Arena</span>
         </h1>
@@ -69,8 +75,9 @@ export default function App() {
           {events.map((event, i) => (
             <article
               key={event.id}
+              onClick={() => setSelectedEvent(event)}
               style={{ animationDelay: `${i * 120}ms` }}
-              className="animate-fade-up group flex overflow-hidden rounded-2xl border border-line bg-card transition duration-300 hover:-translate-y-1 hover:border-gold"
+              className="animate-fade-up group flex cursor-pointer overflow-hidden rounded-2xl border border-line bg-card transition duration-300 hover:-translate-y-1 hover:border-gold"
             >
               <div className="flex-1 p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">
@@ -103,7 +110,9 @@ export default function App() {
             </article>
           ))}
         </div>
-      </main>
+      </>
+    )}
+    </main>
 
       <footer className="border-t border-line py-6 text-center text-xs text-sand">
         ShowBook — built with React, Node.js, PostgreSQL and Redis

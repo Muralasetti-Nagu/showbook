@@ -23,3 +23,25 @@ export async function fetchEvents(): Promise<ShowEvent[]> {
   }
   return res.json();
 }
+
+export interface Seat {
+  id: string;
+  row: string;
+  number: number;
+  status: "AVAILABLE" | "HELD" | "BOOKED";
+  heldUntil: string | null;
+}
+
+export interface SeatMapResponse {
+  eventId: string;
+  total: number;
+  seats: Seat[];
+}
+
+export async function fetchSeats(eventId: string): Promise<SeatMapResponse> {
+  const res = await fetch(`${API_URL}/events/${eventId}/seats`);
+  if (!res.ok) {
+    throw new Error("Could not load seats");
+  }
+  return res.json();
+}
