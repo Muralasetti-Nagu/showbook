@@ -133,3 +133,34 @@ export async function holdSeats(
   }
   return data;
 }
+
+export interface ConfirmResponse {
+  bookingId: string;
+  status: string;
+  totalAmountRupees: number;
+  ticketQrCode: string;
+  seatIds: string[];
+}
+
+async function bookingAction<T>(path: string): Promise<T> {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Something went wrong. Please try again.");
+  }
+  return data;
+}
+
+export function confirmBooking(bookingId: string) {
+  return bookingAction<ConfirmResponse>(`/bookings/${bookingId}/confirm`);
+}
+
+export function cancelBooking(bookingId: string) {
+  return bookingAction<{ bookingId: string; status: string; seatIds: string[] }>(
+    `/bookings/${bookingId}/cancel`
+  );
+}

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  cancelBooking,
+  confirmBooking,
   fetchSeats,
   getToken,
   holdSeats,
+  type ConfirmResponse,
   type HoldResponse,
   type Seat,
   type ShowEvent,
@@ -23,6 +26,8 @@ export default function SeatMap({ event, onBack, onRequireAuth }: Props) {
   const [holding, setHolding] = useState(false);
   const [holdError, setHoldError] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [ticket, setTicket] = useState<ConfirmResponse | null>(null);
+  const [acting, setActing] = useState(false);
 
   useEffect(() => {
     fetchSeats(event.id)
@@ -68,6 +73,43 @@ export default function SeatMap({ event, onBack, onRequireAuth }: Props) {
     );
   } finally {
     setHolding(false);
+  }
+}
+
+async function refreshSeats() {
+  const data = await fetchSeats(event.id);
+  setSeats(data.seats);
+}
+
+async function handleConfirm() {
+  if (!hold) return;
+  setHoldError("");
+  setActing(true);
+  try {
+    const result = await confirmBooking(hold.bookingId);
+    setTicket(result);
+    setHold(null);
+    await refreshSeats();
+  } catch (err) {
+    setHoldError(err instanceof Error ? err.message : "Could not confirm.");
+  } finally {
+    setActing(false);
+  }
+}
+
+async function handleCancel() {
+  if (!hold) return;
+  setHoldError("");
+  setActing(true);
+  try {
+    await cancelBooking(hold.bookingId);
+    setHold(null);
+    setSelected([]);
+    await refreshSeats();
+  } catch (err) {
+    setHoldError(err instanceof Error ? err.message : "Could not cancel.");
+  } finally {
+    setActing(false);
   }
 }
 
@@ -193,26 +235,57 @@ export default function SeatMap({ event, onBack, onRequireAuth }: Props) {
                 ₹{totalRupees}
               </p>
             </div>
-            {hold ? (
-              <div className="text-center sm:text-right">
-                <p className="font-semibold text-gold">
-                  Seats held — ₹{hold.totalAmountRupees}
-                </p>
-                <p className="text-sm text-sand">
-                  {secondsLeft > 0
-                    ? `Confirm within ${countdown}`
-                    : "Hold expired — go back and select again"}
-                </p>
-              </div>
-            ) : (
-              <button
-                onClick={handleHold}
-                disabled={selected.length === 0 || holding}
-                className="rounded-full bg-gold px-6 py-3 font-semibold text-ink transition enabled:hover:bg-goldsoft disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {holding ? "Holding…" : "Hold seats for 10 minutes"}
-              </button>
-            )}
+            {ticket ? (
+  <div className="text-center sm:text-right">
+    <p className="font-semibold text-gold">
+      Booked — ₹{ticket.totalAmountRupees}
+    </p>
+    <p className="break-all text-xs text-sand">
+      Ticket code: {ticket.ticketQrCode}
+    </p>
+    <button
+      onClick={onBack}
+      className="mt-2 rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-goldsoft"
+    >
+      Done
+    </button>
+  </div>
+    ) : hold ? (
+      <div className="text-center sm:text-right">
+        <p className="font-semibold text-gold">
+          Seats held — ₹{hold.totalAmountRupees}
+        </p>
+        <p className="text-sm text-sand">
+          {secondsLeft > 0
+            ? `Confirm within ${countdown}`
+            : "Hold expired — go back and select again"}
+        </p>
+        <div className="mt-3 flex justify-center gap-3 sm:justify-end">
+          <button
+            onClick={handleCancel}
+            disabled={acting}
+            className="rounded-full border border-line px-5 py-2 text-sm font-semibold text-cream transition hover:border-red-400 hover:text-red-300 disabled:opacity-40"
+          >
+            Cancel hold
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={acting || secondsLeft === 0}
+            className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-goldsoft disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {acting ? "Working…" : "Confirm booking"}
+          </button>
+        </div>
+      </div>
+    ) : (
+      <button
+        onClick={handleHold}
+        disabled={selected.length === 0 || holding}
+        className="rounded-full bg-gold px-6 py-3 font-semibold text-ink transition enabled:hover:bg-goldsoft disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {holding ? "Holding…" : "Hold seats for 10 minutes"}
+      </button>
+    )}
           </div>
           {holdError && (
             <p className="mx-auto mt-4 max-w-xl rounded-lg border border-red-900 bg-red-950 px-4 py-3 text-center text-red-200">
