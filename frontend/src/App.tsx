@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
-import { fetchEvents, type ShowEvent } from "./lib/api";
+import {
+  clearAuth,
+  fetchEvents,
+  getSavedUser,
+  type AuthUser,
+  type ShowEvent,
+} from "./lib/api";
 import SeatMap from "./components/SeatMap";
+import AuthForm from "./components/AuthForm";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", {
@@ -23,6 +30,8 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<ShowEvent | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() => getSavedUser());
+  const [showAuth, setShowAuth] = useState(false);
 
   useEffect(() => {
     fetchEvents()
@@ -43,12 +52,39 @@ export default function App() {
               The Grand Arena presents
             </p>
           </div>
+        {user ? (
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-sand">
+              Hi, <span className="text-cream">{user.name}</span>
+            </span>
+            <button
+              onClick={() => {
+                clearAuth();
+                setUser(null);
+              }}
+              className="rounded-full border border-line px-4 py-2 text-sm text-cream transition hover:border-gold hover:text-gold"
+            >
+              Log out
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setShowAuth(true)}
+            className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-goldsoft"
+          >
+            Sign in
+          </button>
+        )}
         </div>
-      </header>
+        </header>
 
       <main className="mx-auto max-w-5xl px-6 py-12">
         {selectedEvent ? (
-        <SeatMap event={selectedEvent} onBack={() => setSelectedEvent(null)} />
+        <SeatMap
+          event={selectedEvent}
+          onBack={() => setSelectedEvent(null)}
+          onRequireAuth={() => setShowAuth(true)}
+        />
       ) : (
         <>
         <h1 className="font-display text-5xl font-bold leading-tight">
@@ -113,6 +149,23 @@ export default function App() {
       </>
     )}
     </main>
+
+    {showAuth && (
+      <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 py-10">
+        <div className="w-full max-w-md">
+          <p className="mb-4 text-center font-display text-2xl font-bold text-cream">
+            Sign in to hold your seats
+          </p>
+          <AuthForm
+            onSuccess={(u) => {
+              setUser(u);
+              setShowAuth(false);
+            }}
+            onClose={() => setShowAuth(false)}
+          />
+        </div>
+      </div>
+    )}
 
       <footer className="border-t border-line py-6 text-center text-xs text-sand">
         ShowBook — built with React, Node.js, PostgreSQL and Redis

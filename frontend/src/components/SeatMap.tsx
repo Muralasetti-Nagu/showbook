@@ -1,16 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchSeats, type Seat, type ShowEvent } from "../lib/api";
+import {
+  fetchSeats,
+  getToken,
+  holdSeats,
+  type HoldResponse,
+  type Seat,
+  type ShowEvent,
+} from "../lib/api";
 
 interface Props {
   event: ShowEvent;
   onBack: () => void;
+  onRequireAuth: () => void;
 }
 
-export default function SeatMap({ event, onBack }: Props) {
+export default function SeatMap({ event, onBack, onRequireAuth }: Props) {
   const [seats, setSeats] = useState<Seat[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [hold, setHold] = useState<HoldResponse | null>(null);
+  const [holding, setHolding] = useState(false);
+  const [holdError, setHoldError] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(0);
 
   useEffect(() => {
     fetchSeats(event.id)
@@ -39,6 +51,43 @@ export default function SeatMap({ event, onBack }: Props) {
           : [...prev, seat.id]
     );
   }
+
+  async function handleHold() {
+  setHoldError("");
+  if (!getToken()) {
+    onRequireAuth();
+    return;
+  }
+  setHolding(true);
+  try {
+    const result = await holdSeats(event.id, selected);
+    setHold(result);
+  } catch (err) {
+    setHoldError(
+      err instanceof Error ? err.message : "Could not hold seats."
+    );
+  } finally {
+    setHolding(false);
+  }
+}
+
+  useEffect(() => {
+    if (!hold) return;
+    function tick() {
+      const left = Math.max(
+        0,
+        Math.floor((new Date(hold!.heldUntil).getTime() - Date.now()) / 1000)
+      );
+      setSecondsLeft(left);
+    }
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [hold]);
+
+  const countdown = `${Math.floor(secondsLeft / 60)}:${String(
+    secondsLeft % 60
+  ).padStart(2, "0")}`;
 
   const selectedSeats = seats.filter((s) => selected.includes(s.id));
   const totalRupees = (selected.length * event.price) / 100;
@@ -144,13 +193,32 @@ export default function SeatMap({ event, onBack }: Props) {
                 ₹{totalRupees}
               </p>
             </div>
-            <button
-              disabled={selected.length === 0}
-              className="rounded-full bg-gold px-6 py-3 font-semibold text-ink transition enabled:hover:bg-goldsoft disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Hold seats for 10 minutes
-            </button>
+            {hold ? (
+              <div className="text-center sm:text-right">
+                <p className="font-semibold text-gold">
+                  Seats held — ₹{hold.totalAmountRupees}
+                </p>
+                <p className="text-sm text-sand">
+                  {secondsLeft > 0
+                    ? `Confirm within ${countdown}`
+                    : "Hold expired — go back and select again"}
+                </p>
+              </div>
+            ) : (
+              <button
+                onClick={handleHold}
+                disabled={selected.length === 0 || holding}
+                className="rounded-full bg-gold px-6 py-3 font-semibold text-ink transition enabled:hover:bg-goldsoft disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {holding ? "Holding…" : "Hold seats for 10 minutes"}
+              </button>
+            )}
           </div>
+          {holdError && (
+            <p className="mx-auto mt-4 max-w-xl rounded-lg border border-red-900 bg-red-950 px-4 py-3 text-center text-red-200">
+              {holdError}
+            </p>
+          )}
         </>
       )}
     </div>

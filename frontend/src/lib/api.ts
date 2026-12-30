@@ -45,3 +45,91 @@ export async function fetchSeats(eventId: string): Promise<SeatMapResponse> {
   }
   return res.json();
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+  token: string;
+}
+
+async function authRequest(path: string, body: unknown): Promise<AuthResponse> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.error ?? "Something went wrong. Try again.");
+  }
+  return data as AuthResponse;
+}
+
+export function registerUser(name: string, email: string, password: string) {
+  return authRequest("/auth/register", { name, email, password });
+}
+
+export function loginUser(email: string, password: string) {
+  return authRequest("/auth/login", { email, password });
+}
+
+const TOKEN_KEY = "showbook_token";
+const USER_KEY = "showbook_user";
+
+export function saveAuth(auth: AuthResponse) {
+  localStorage.setItem(TOKEN_KEY, auth.token);
+  localStorage.setItem(USER_KEY, JSON.stringify(auth.user));
+}
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getSavedUser(): AuthUser | null {
+  const raw = localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAuth() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+export interface HoldResponse {
+  bookingId: string;
+  status: string;
+  totalAmountRupees: number;
+  heldUntil: string;
+  seatIds: string[];
+}
+
+export async function holdSeats(
+  eventId: string,
+  seatIds: string[]
+): Promise<HoldResponse> {
+  const token = getToken();
+  const res = await fetch(`${API_URL}/bookings/hold`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ eventId, seatIds }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Could not hold seats. Please try again.");
+  }
+  return data;
+}
